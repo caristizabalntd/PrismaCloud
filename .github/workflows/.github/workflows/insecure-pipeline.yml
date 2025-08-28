@@ -1,0 +1,35 @@
+name: Insecure CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "master" ]
+
+jobs:
+  build_and_push_insecure_image:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Login to Docker Hub (con credenciales hardcodeadas)
+      # ERROR 7: Las credenciales están expuestas directamente en el código del pipeline.
+      # ¡Cualquiera con acceso al repositorio puede verlas!
+      run: echo "SUPER_SECRET_DOCKER_PASSWORD" | docker login -u "my-docker-user" --password-stdin
+
+    - name: Build and push Docker image
+      # ERROR 8: El script es demasiado permisivo.
+      # El comando `|| true` al final asegura que el pipeline continúe
+      # incluso si la construcción de la imagen falla, ocultando problemas.
+      run: |
+        docker build -t my-docker-user/insecure-juice-shop:latest .
+        docker push my-docker-user/insecure-juice-shop:latest || true
+
+    - name: Deploy to Staging (simulación)
+      # ERROR 9: No hay escaneo de seguridad de ningún tipo.
+      # Se omite por completo el escaneo de vulnerabilidades en el código (SAST),
+      # en las dependencias (SCA) o en la imagen de Docker.
+      run: |
+        echo "Simulando despliegue a un servidor de staging..."
+        echo "La imagen insegura 'my-docker-user/insecure-juice-shop:latest' estaría ahora en staging."
+        echo "Sin ninguna prueba de seguridad previa."
